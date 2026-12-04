@@ -1,0 +1,9 @@
+# Large raw/cache artifacts (20GB raw HTMLs + 525MB parsed cache)
+data/raw_10k/
+data/sections_cache.pkl
+data/lm_master_dict.csv
+
+# Python & OS
+__pycache__/
+*.py[cod]
+.DS_Store
