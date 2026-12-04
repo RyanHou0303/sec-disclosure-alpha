@@ -35,7 +35,7 @@ flowchart LR
   1. **Headers nested in layout tables**: Unconditionally dropping `<table>` elements stripped `Item 1A` in filings such as AAPL → switched to **removing only numeric-heavy tables** (`digits / chars > 25%`).
   2. **Inline cross-references**: Phrases like `"See Item 8..."` early in MD&A prematurely truncated `Item 7` → tightened patterns to **line-start anchors** (`^\s*item\s+...`) and selected the longest candidate span to skip the Table of Contents automatically.
   3. **Chronological ordering**: Because firms occasionally changed filing agents, sorting by filename/accession prefix scrambled years → enforced strict chronological ordering by `acceptanceDateTime`.
-- **Separating Signal from Boilerplate**: Adjacent YoY paragraphs ($t-1$ vs. $t$) are vectorized and compared via cosine similarity matrix $S = V_{t-1}V_t^\top$. Taking `curr_best_sim = S.max(axis=0)` aligns paragraphs even when sections are reordered. Verbatim/boilerplate paragraphs (`sim >= 0.92` for TF-IDF; `>= 0.88` for embeddings) are stripped, leaving only genuinely revised or newly added text (`revised_texts`).
+- **Separating Signal from Boilerplate**: Adjacent YoY paragraphs ($t-1$ vs. $t$) are vectorized and compared via cosine similarity matrix $`S = V_{t-1}V_t^\top`$. Taking `curr_best_sim = S.max(axis=0)` aligns paragraphs even when sections are reordered. Verbatim/boilerplate paragraphs (`sim >= 0.92` for TF-IDF; `>= 0.88` for embeddings) are stripped, leaving only genuinely revised or newly added text (`revised_texts`).
 
 ---
 
@@ -46,7 +46,7 @@ flowchart LR
 ---
 
 ### Step 4: Fama-French / Barra Style & Momentum Neutralization ([step4_neutralize.py](step4_neutralize.py))
-- Using daily returns strictly prior to each filing date (`.iloc[:-1]`), computed trailing 252-day **Fama-French 3-factor** loadings ($\beta_{\text{mkt}}, \beta_{\text{smb}}, \beta_{\text{hml}}$) via Kenneth French daily data, plus 60-day log dollar volume (`log_dolvol`), 60-day annualized volatility (`vol_60d`), 12-to-1 month momentum (`mom_12_1`), and 1-month reversal (`rev_1m`).
+- Using daily returns strictly prior to each filing date (`.iloc[:-1]`), computed trailing 252-day **Fama-French 3-factor** loadings ($`\beta_{\text{mkt}}, \beta_{\text{smb}}, \beta_{\text{hml}}`$) via Kenneth French daily data, plus 60-day log dollar volume (`log_dolvol`), 60-day annualized volatility (`vol_60d`), 12-to-1 month momentum (`mom_12_1`), and 1-month reversal (`rev_1m`).
 - Within each annual cross-section, winsorized (`1%–99%`) and standardized style exposures, then extracted OLS residuals as **`alpha_signal`**. Post-neutralization correlations with all 7 factors dropped to **`< 0.01`** (max residual correlation of `0.0038` in the embedding branch).
 
 ![Factor Correlation Before vs. After OLS Neutralization](figures/fig2_neutralization_orthogonality.png)
@@ -73,7 +73,11 @@ Neutralizing all 8 individual sub-features separately revealed a structural sign
 ![Sub-Feature Attribution Across Item 1A, Item 7, and Tone](figures/fig3_subfeature_attribution.png)
 
 Guided by economic priors (with zero OOS weight tuning), **Scheme A (Risk Shock + Uncertainty)** isolates the downside disclosure channel:
-$$\text{raw\_signal}_A = -\frac{1}{4}\Big[ Z_{\text{pit}}(\text{rf\_cosine\_dist}) + Z_{\text{pit}}(\text{rf\_expansion}) + Z_{\text{pit}}(\text{rf\_rev\_intensity}) + Z_{\text{pit}}(\text{rev\_uncert}) \Big]$$
+
+$$
+\text{Signal}_A = -\frac{1}{4}\Bigl[ Z_{\text{pit}}(\text{rf cosine dist}) + Z_{\text{pit}}(\text{rf expansion}) + Z_{\text{pit}}(\text{rf rev intensity}) + Z_{\text{pit}}(\text{rev uncert}) \Bigr]
+$$
+
 This immediately doubled `delay=2` `pool_ic` from `0.0165` to **`0.0376`** ($t = 2.05$).
 
 ### Branch Exploration A: Adding GICS Sector Neutralization
